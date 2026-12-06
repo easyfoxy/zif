@@ -2,7 +2,7 @@
 
 [![Go Version](https://img.shields.io/badge/Go-1.21+-00ADD8?style=flat&logo=go)](https://go.dev/)
 [![Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen?style=flat)](#key-features)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
 
 **ZIF** is a zero-dependency command-line utility written in Go that compresses and encrypts files or directories into a single `.zif` vault. It is powered by **E27**, an experimental, Enigma-inspired 512-bit cryptographic permutation operating in a sponge/duplex mode for authenticated encryption, paired with a custom memory-hard key derivation function.
 
@@ -29,7 +29,6 @@ Unlike standard archive tools that expose filenames and directory structures pri
 [Password + 16B Salt]  ──▶ [E27-KDF/2 (32 MiB RAM)] ──▶ [512-bit Session Key K] ───┘                 + SHA-256 (trailer)
                                                                  ▲
 [Random Key (7,222 B)] ──▶ [E27 Permutation Core (27 Rotors + Plugboard)] ◀── [Key File (.zifkey.txt)]
-
 ```
 
 ### Key Features
@@ -37,16 +36,15 @@ Unlike standard archive tools that expose filenames and directory structures pri
 - **Zero External Dependencies:** Built purely using the Go standard library (`archive/zip`, `crypto/rand`, `crypto/subtle`, `crypto/sha256`, etc.). Compiles into a single cross-platform binary.
 - **Two-Factor Offline Design:** Separates the encrypted container (`<stem>.zif`) from the random Enigma key configuration (`<stem>.zifkey.txt`). Without the key file, offline password brute-forcing against the vault is impossible.
 - **Self-Verifying Vaults (Format v4):**
-- A **SHA-256 trailer** covers the whole vault. It is checked first, before any password work, so a damaged or incomplete file is reported immediately.
-- A 4-byte **key ID** in the header distinguishes a wrong key file from a wrong password.
-- After compressing, ZIF prints the vault's SHA-256 (identical to `sha256sum file.zif`) and the key ID.
-
+  - A **SHA-256 trailer** covers the whole vault. It is checked first, before any password work, so a damaged or incomplete file is reported immediately.
+  - A 4-byte **key ID** in the header distinguishes a wrong key file from a wrong password.
+  - After compressing, ZIF prints the vault's SHA-256 (identical to `sha256sum file.zif`) and the key ID.
 - **Memory-Hard Key Derivation (`E27-KDF/2`):** Inspired by `scrypt`'s ROMix pattern, defaulting to **32 MiB** ($2^{19}$ blocks) and 1,048,576 permutation calls ($\approx 1.75\text{ s}$ per guess on a single CPU thread).
 - **Hardened File Extraction & I/O:**
-- Full multi-chunk tag verification (`subtle.ConstantTimeCompare`) before releasing any plaintext.
-- Buffered random-access chunk reading (`io.ReaderAt`) keeping runtime RAM overhead minimal ($2 \times 64\text{ KiB}$ buffers).
-- Built-in defenses against **Zip-Slip** path traversal, **symlink** following, and accidental file overwrites.
-- Atomic writes (`.tmp` + rename) with automatic rollback on failure.
+  - Full multi-chunk tag verification (`subtle.ConstantTimeCompare`) before releasing any plaintext.
+  - Buffered random-access chunk reading (`io.ReaderAt`) keeping runtime RAM overhead minimal ($2 \times 64\text{ KiB}$ buffers).
+  - Built-in defenses against **Zip-Slip** path traversal, **symlink** following, and accidental file overwrites.
+  - Atomic writes (`.tmp` + rename) with automatic rollback on failure.
 
 ---
 
@@ -56,9 +54,13 @@ E27 translates the mechanical concepts of the classical WWII **Enigma machine** 
 
 1. **Plugboard Layer ($P$):** A key-dependent 256-byte bijective substitution applied before the first round and after the final round.
 2. **27 Virtual Rotors:** Each round $r \in \{0, \dots, 26\}$ uses a distinct effective S-box derived via cyclic offset rotation:
+
    $$S_r(x) = \mathrm{rot}_r\big[(x + o_r) \bmod 256\big] - o_r \pmod{256}$$
 
-Every generated rotor is filtered during key generation to guarantee **Differential Uniformity ($\text{DU} \le 10$)** and **Nonlinearity ($\text{NL} \ge 94$)**. 3. **Diagonal Shift & Circulant MDS Diffusion:** Byte transposition followed by an $8 \times 8$ circulant Maximum Distance Separable (MDS) matrix (`[1, 1, 4, 1, 8, 5, 2, 9]`, adopted from Whirlpool) with an optimal **branch number of 9** (all 12,869 square submatrices verified invertible). Full 512-bit avalanche is achieved within **2 rounds**. 4. **Sponge/Duplex AEAD:** Operates on a 512-bit state ($r = 256\text{-bit}$ rate, $c = 256\text{-bit}$ capacity), authenticating each 64 KiB chunk with a 128-bit tag bound to the chunk counter and final-chunk flag to prevent truncation or reordering.
+   Every generated rotor is filtered during key generation to guarantee **Differential Uniformity ($\text{DU} \le 10$)** and **Nonlinearity ($\text{NL} \ge 94$)**.
+
+3. **Diagonal Shift & Circulant MDS Diffusion:** Byte transposition followed by an $8 \times 8$ circulant Maximum Distance Separable (MDS) matrix (`[1, 1, 4, 1, 8, 5, 2, 9]`, adopted from Whirlpool) with an optimal **branch number of 9** (all 12,869 square submatrices verified invertible). Full 512-bit avalanche is achieved within **2 rounds**.
+4. **Sponge/Duplex AEAD:** Operates on a 512-bit state ($r = 256\text{-bit}$ rate, $c = 256\text{-bit}$ capacity), authenticating each 64 KiB chunk with a 128-bit tag bound to the chunk counter and final-chunk flag to prevent truncation or reordering.
 
 ---
 
@@ -72,7 +74,6 @@ offset   size   field
 21       4      key ID  (= the "Checksum:" line of the key file)
 25       ...    records, repeated:  final flag (1) | length (4, big-endian) | ciphertext | tag (16)
 end-32   32     SHA-256 of every byte above
-
 ```
 
 The **key file format is unchanged** (key version 3). Vaults made by older ZIF versions (E27 v1 to v3) are not readable by this version.
@@ -82,7 +83,7 @@ The **key file format is unchanged** (key version 3). Vaults made by older ZIF v
 Checks run strictly in the order below so that every failure has a single, unambiguous cause:
 
 | Step  | Check           | Error Message                                                                                                | Meaning                                            |
-| ----- | --------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| :---- | :-------------- | :----------------------------------------------------------------------------------------------------------- | :------------------------------------------------- |
 | **1** | Header          | `file too short, not a zif vault` / `not a zif vault (unknown format)`                                       | Not a valid `.zif` file                            |
 | **1** | Header          | `vault was made by an older zif version (format E27 v3)`                                                     | Open it with the version that created it           |
 | **2** | SHA-256 trailer | `vault is damaged or incomplete (SHA-256 checksum mismatch)`                                                 | File was corrupted or download/copy did not finish |
@@ -106,12 +107,12 @@ Other diagnostic messages you may encounter:
 Measurements taken on Linux x86-64 (Go 1.24, single thread):
 
 | Metric / Primitive         | E27 / ZIF                                        | Industry Standard Comparison                                          |
-| -------------------------- | ------------------------------------------------ | --------------------------------------------------------------------- | ---------------------------- |
-| **Nominal Key Space**      | $\approx 2^{47,495}$ ($\approx 10^{14,297}$)     | Enigma M3: $\approx 2^{67}$                                           | AES-256: $2^{256}$           |
-| **Generic Security Bound** | $\approx 128\text{-bit}$ (256-bit capacity)      | AES-128: $128\text{-bit}$                                             | AES-256: $256\text{-bit}$    |
+| :------------------------- | :----------------------------------------------- | :-------------------------------------------------------------------- |
+| **Nominal Key Space**      | $\approx 2^{47,495}$ ($\approx 10^{14,297}$)     | Enigma M3: $\approx 2^{67}$ \| AES-256: $2^{256}$                     |
+| **Generic Security Bound** | $\approx 128\text{-bit}$ (256-bit capacity)      | AES-128: $128\text{-bit}$ \| AES-256: $2^{256}$                       |
 | **S-box Quality**          | $\text{DU} \le 10, \text{NL} \ge 94$ (27 rotors) | AES S-box: $\text{DU} = 4, \text{NL} = 112$ (1 fixed S-box)           |
 | **AEAD Throughput**        | **14 – 22 MB/s** (1 thread, no SIMD)             | AES-256-GCM (AES-NI): $\approx 11,426\text{ MB/s}$ (~530–800x faster) |
-| **KDF Cost (32 MiB)**      | **~1.75 seconds** / guess                        | `scrypt` (32 MiB): ~0.080s                                            | `Argon2id` (32 MiB): ~0.022s |
+| **KDF Cost (32 MiB)**      | **~1.75 seconds** / guess                        | `scrypt` (32 MiB): ~0.080s \| `Argon2id` (32 MiB): ~0.022s            |
 
 ### Known Limitations
 
@@ -129,10 +130,9 @@ Measurements taken on Linux x86-64 (Go 1.24, single thread):
 Requires **Go 1.21+**. No third-party packages are needed.
 
 ```bash
-git clone [https://github.com/kitsunesan13/zif.git](https://github.com/kitsunesan13/zif.git)
+git clone [https://github.com/Kitsunesan13/zif.git](https://github.com/Kitsunesan13/zif.git)
 cd zif
 go build -o zif ./cmd/zif      # or: make build
-
 ```
 
 ### Command Syntax
@@ -141,7 +141,6 @@ go build -o zif ./cmd/zif      # or: make build
 zif -c <source_file_or_dir> -o <output_dir> [-k <key_dir | key_file.txt>]
 zif -d <vault.zif | vault_dir> -o <output_dir> [-k <key_file.txt | key_dir>]
 zif -t   # Run built-in cryptographic & extraction self-tests
-
 ```
 
 The password is always prompted interactively (input is hidden while typing).
@@ -152,7 +151,6 @@ The password is always prompted interactively (input is hidden while typing).
 
 ```bash
 ./zif -c ./my_documents -o ./vaults -k ./secure_keys
-
 ```
 
 Creates `./vaults/<random_hex>.zif` and `./secure_keys/<random_hex>.zifkey.txt`, then outputs:
@@ -164,14 +162,12 @@ Vault:
 Key file (random Enigma configuration):
   -> ./secure_keys/757463a7c59f5ed8.zifkey.txt (9859 bytes)
   Key ID: 6f7ac30a  (stored in the vault; used to match vault and key)
-
 ```
 
 #### 2. Decrypt & extract a vault
 
 ```bash
 ./zif -d ./vaults/757463a7c59f5ed8.zif -o ./restored -k ./secure_keys/757463a7c59f5ed8.zifkey.txt
-
 ```
 
 > [!TIP]
@@ -181,7 +177,6 @@ Key file (random Enigma configuration):
 
 ```bash
 ./zif -t
-
 ```
 
 Verifies MDS invertibility (12,869 submatrices), rotor S-box quality, 4,000-trial avalanche distribution, KDF sensitivity, keystream $\chi^2$ randomness, AEAD tamper rejection, Zip-Slip/symlink defenses, and the vault integrity checks (damage reported via the SHA-256 trailer, tampering with a recomputed trailer still rejected by the cipher, and wrong key file detected via key ID).
@@ -208,7 +203,6 @@ internal/
     e27_test.go            # Runs the self-test under `go test`
   term/term.go             # Hidden terminal password input
   secret/secret.go         # Memory wiping helper
-
 ```
 
 ---
@@ -221,7 +215,6 @@ make test      # go test ./...   (runs the self-test, takes ~15s)
 make vet       # go vet ./...
 make fmt       # gofmt check/format
 make release   # cross-compile into dist/
-
 ```
 
 GitHub Actions runs `gofmt`, `go vet`, `go test`, and cross-platform builds on Linux, Windows, and macOS for every push and pull request.
@@ -247,4 +240,4 @@ Independent cryptanalysis, code reviews, and performance optimizations are warml
 
 ## 📄 License
 
-This project is licensed under the **MIT License** — see the [LICENSE](https://www.google.com/search?q=LICENSE) file for details.
+This project is licensed under the **GNU General Public License v2.0 (GPLv2)** — see the [LICENSE](LICENSE) file for details.
