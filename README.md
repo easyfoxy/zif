@@ -248,13 +248,3 @@ Independent cryptanalysis, code reviews, and performance optimizations are warml
 ## 📄 License
 
 This project is licensed under the **MIT License** — see the [LICENSE](https://www.google.com/search?q=LICENSE) file for details.
-
-```
-
-### Perubahan utama yang diterapkan untuk GitHub:
-* **GitHub Alerts (`[!CAUTION]`, `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`):** Mengganti *blockquote* biasa menjadi kotak peringatan berwarna resmi bawaan GitHub.
-* **Syntax Highlighting & Text Fences:** Menambahkan label `bash` pada perintah CLI dan `text` pada diagram/struktur folder agar tidak salah pewarnaan saat dirender GitHub.
-* **Notasi Matematika (`$...$`):** Mengganti tag HTML `<sup>` menjadi sintaks LaTeX bawaan GitHub MathJax agar konsisten dengan rumus S-box.
-* **Konsistensi URL & Badges:** Menambahkan badge status Go, Zero-Dependencies, dan lisensi MIT di bagian atas. (Catatan: pastikan URL `git clone` sesuai dengan username GitHub yang aktif—di teks awal tertulis `kitsunesan13/zif.git`, jika di-host di `easyfoxy/zif`, sesuaikan baris tersebut).
-
-```
