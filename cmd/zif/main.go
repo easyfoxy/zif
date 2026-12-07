@@ -8,10 +8,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Kitsunesan13/zif/internal/app"
-	"github.com/Kitsunesan13/zif/internal/e27"
-	"github.com/Kitsunesan13/zif/internal/secret"
-	"github.com/Kitsunesan13/zif/internal/term"
+	"github.com/easyfoxy/zif/internal/app"
+	"github.com/easyfoxy/zif/internal/e27"
+	"github.com/easyfoxy/zif/internal/secret"
+	"github.com/easyfoxy/zif/internal/term"
 )
 
 func reorderArgs(args []string) []string {

@@ -3,7 +3,7 @@ package e27
 import (
 	"encoding/binary"
 
-	"github.com/Kitsunesan13/zif/internal/secret"
+	"github.com/easyfoxy/zif/internal/secret"
 )
 
 func (e *enigma) mix(s *pstate) {

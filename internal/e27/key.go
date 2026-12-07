@@ -102,21 +102,32 @@ func (k *KeyConfig) checksum() string { return k.ID() }
 
 func (k *KeyConfig) Text() string {
 	var sb strings.Builder
-	sb.WriteString(keyBegin + "\n")
-	sb.WriteString("Version: " + keyVersion + "\n")
+
+	sb.WriteString(keyBegin)
+	sb.WriteByte('\n')
+
+	sb.WriteString("Version: ")
+	sb.WriteString(keyVersion)
+	sb.WriteByte('\n')
+
 	enc := base64.StdEncoding.EncodeToString(k.payload)
 	for len(enc) > 0 {
-		n := 64
-		if len(enc) < n {
-			n = len(enc)
-		}
-		sb.WriteString(enc[:n] + "\n")
+		n := min(len(enc), 64)
+		sb.WriteString(enc[:n])
+		sb.WriteByte('\n')
 		enc = enc[n:]
 	}
-	sb.WriteString("Checksum: " + k.checksum() + "\n")
-	sb.WriteString(KeyEnd + "\n")
+
+	sb.WriteString("Checksum: ")
+	sb.WriteString(k.checksum())
+	sb.WriteByte('\n')
+
+	sb.WriteString(KeyEnd)
+	sb.WriteByte('\n')
+
 	return sb.String()
 }
+
 
 func isPermutation(p []byte) bool {
 	var seen [256]bool

@@ -14,7 +14,7 @@ import (
 	"os/signal"
 	"runtime"
 
-	"github.com/Kitsunesan13/zif/internal/secret"
+	"github.com/easyfoxy/zif/internal/secret"
 )
 
 // Stdin is the shared buffered reader for standard input.
