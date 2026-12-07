@@ -1,3 +1,3 @@
-module github.com/Kitsunesan13/zif
+module github.com/easyfoxy/zif
 
 go 1.21
