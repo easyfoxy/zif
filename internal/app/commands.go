@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/easyfoxy/zif/internal/e27"
-	"github.com/easyfoxy/zif/internal/secret"
-	"github.com/easyfoxy/zif/internal/term"
+	"github.com/Kitsunesan13/zif/internal/e27"
+	"github.com/Kitsunesan13/zif/internal/secret"
+	"github.com/Kitsunesan13/zif/internal/term"
 )
 
 // PrintHelp prints the usage text.
@@ -25,11 +25,13 @@ func PrintHelp() {
 	fmt.Println("  zif -d <vault | dir> -o <output_dir> [-k <key_file.txt | key_dir>]")
 	fmt.Println("      Decrypt + decompress one vault, or every .zif inside a folder")
 	fmt.Println("\nThe password is asked interactively by the tool (hidden while typing).")
+	fmt.Println("When compressing it must be at least 4 characters.")
 	fmt.Println("The key file is random for every vault, even with the same password.")
 	fmt.Println("Keep it SEPARATE from the vault: without it (and the password) there is no recovery.")
 	fmt.Println("The key is never searched automatically. On -d give it with -k;")
 	fmt.Println("for a single vault without -k you can paste the key block into the terminal.")
 	fmt.Println("For a folder of vaults, -k <key_folder> is required.")
+	fmt.Println("In a key folder the key is found by name, or by its key ID if it was renamed.")
 	fmt.Println("Extraction never overwrites existing files and never follows symlinks:")
 	fmt.Println("use an empty (or new) output folder.")
 	fmt.Println("\nOptions:")
@@ -53,7 +55,7 @@ func report(path string) {
 // Compress compresses and encrypts src into one vault inside dest.
 func Compress(src, dest, keyTarget string, password []byte) error {
 	fmt.Printf("Compressing '%s' into 1 vault...\n", src)
-	vault, key, err := compressItem(src, dest, keyTarget, password)
+	vault, key, summary, err := compressItem(src, dest, keyTarget, password)
 	if err != nil {
 		return err
 	}
@@ -69,6 +71,18 @@ func Compress(src, dest, keyTarget string, password []byte) error {
 		fmt.Printf("  Key ID: %s  (stored in the vault; used to match vault and key)\n", k.ID())
 	}
 	fmt.Println("\nKeep the key file SEPARATE from the vault. Without it the vault cannot be opened.")
+	if n := len(summary.Skipped); n > 0 {
+		fmt.Fprintf(os.Stderr, "\n[!] %d item(s) were NOT stored (symlinks and special files are not supported):\n", n)
+		for i, p := range summary.Skipped {
+			if i == 10 {
+				fmt.Fprintf(os.Stderr, "    ... and %d more\n", n-10)
+				break
+			}
+			fmt.Fprintf(os.Stderr, "    %s\n", p)
+		}
+		fmt.Println("Done (with warnings).")
+		return nil
+	}
 	fmt.Println("Done.")
 	return nil
 }
@@ -108,7 +122,7 @@ func Decompress(src, dest, keyArg string) error {
 	if !st.IsDir() {
 		return errors.New("when decompressing a folder, -k must be a folder with the key files")
 	}
-	keyDir := keyArg
+	finder := &keyFinder{dir: keyArg}
 
 	password, err := term.AskPassword(false)
 	if err != nil {
@@ -126,7 +140,7 @@ func Decompress(src, dest, keyArg string) error {
 		if e.IsDir() || !strings.HasSuffix(n, e27.VaultExt) {
 			continue
 		}
-		key, err := e27.LoadKeyFile(filepath.Join(keyDir, vaultStem(n)+e27.KeyExt))
+		key, err := finder.find(filepath.Join(src, n))
 		if err == nil {
 			err = decompressSingleFile(filepath.Join(src, n), dest, password, key)
 		}

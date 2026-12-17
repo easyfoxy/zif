@@ -8,10 +8,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/easyfoxy/zif/internal/app"
-	"github.com/easyfoxy/zif/internal/e27"
-	"github.com/easyfoxy/zif/internal/secret"
-	"github.com/easyfoxy/zif/internal/term"
+	"github.com/Kitsunesan13/zif/internal/app"
+	"github.com/Kitsunesan13/zif/internal/e27"
+	"github.com/Kitsunesan13/zif/internal/secret"
+	"github.com/Kitsunesan13/zif/internal/term"
 )
 
 func reorderArgs(args []string) []string {
@@ -97,6 +97,10 @@ func run() error {
 
 func main() {
 	if err := run(); err != nil {
+		if errors.Is(err, app.ErrInterrupted) {
+			fmt.Fprintln(os.Stderr, "Interrupted. Temporary files and the new key file were removed.")
+			os.Exit(130)
+		}
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}

@@ -6,13 +6,13 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
-	"fmt"
 	"hash"
 	"io"
 	"os"
 
-	"github.com/easyfoxy/zif/internal/secret"
+	"github.com/Kitsunesan13/zif/internal/secret"
 )
 
 type EncWriter struct {
@@ -97,6 +97,25 @@ type VaultReader struct {
 
 const recordOverhead = 5 + tagLen
 
+// VaultKeyID returns the key ID stored in the header of the vault at path
+// (the same value as Key.ID() of the key that made it), so the matching key
+// file can be found without the password. It reads only the header.
+func VaultKeyID(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	head := make([]byte, headerLen)
+	if _, err := io.ReadFull(f, head); err != nil {
+		return "", errors.New("file too short, not a zif vault")
+	}
+	if string(head[:len(magic)]) != magic {
+		return "", errors.New("not a zif vault (unknown format)")
+	}
+	return hex.EncodeToString(head[headerLen-keyIDLen:]), nil
+}
+
 func OpenVault(path string, password []byte, key *KeyConfig) (*VaultReader, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -120,9 +139,6 @@ func OpenVault(path string, password []byte, key *KeyConfig) (*VaultReader, erro
 		return nil, errors.New("file too short, not a zif vault")
 	}
 	if string(head[:len(magic)]) != magic {
-		if string(head[:3]) == "E27" && head[3] >= 1 && head[3] <= 3 {
-			return nil, fmt.Errorf("vault was made by an older zif version (format E27 v%d); open it with that version", head[3])
-		}
 		return nil, errors.New("not a zif vault (unknown format)")
 	}
 	memLog := head[len(magic)]

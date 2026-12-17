@@ -8,10 +8,29 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
+// Summary describes what Zip put into an archive.
+type Summary struct {
+	Files   int      // regular files stored
+	Dirs    int      // folders stored
+	Skipped []string // symlinks and special files that were NOT stored
+}
+
 // Zip writes source (a file or a folder) into w as a zip archive.
+// Use ZipReport to learn which items could not be stored.
 func Zip(source string, w io.Writer) error {
+	_, err := ZipReport(source, w)
+	return err
+}
+
+// ZipReport is like Zip but also reports what was stored and what was
+// skipped. Only regular files and folders are stored; symlinks and special
+// files (pipes, sockets, devices) are skipped and listed in Summary.Skipped.
+// A symlink given as source itself is skipped too, so resolve it first.
+func ZipReport(source string, w io.Writer) (Summary, error) {
+	var sum Summary
 	archive := zip.NewWriter(w)
 
 	base := filepath.Dir(source)
@@ -21,7 +40,7 @@ func Zip(source string, w io.Writer) error {
 			return err
 		}
 		if !info.IsDir() && !info.Mode().IsRegular() {
-			fmt.Fprintf(os.Stderr, "  [!] skipped (not a regular file): %s\n", path)
+			sum.Skipped = append(sum.Skipped, path)
 			return nil
 		}
 		rel, err := filepath.Rel(base, path)
@@ -41,16 +60,21 @@ func Zip(source string, w io.Writer) error {
 		}
 
 		zw, err := archive.CreateHeader(header)
-		if err != nil || info.IsDir() {
+		if err != nil {
 			return err
 		}
+		if info.IsDir() {
+			sum.Dirs++
+			return nil
+		}
+		sum.Files++
 		return copyFileTo(zw, path)
 	})
 	if err != nil {
 		archive.Close()
-		return err
+		return sum, err
 	}
-	return archive.Close()
+	return sum, archive.Close()
 }
 
 func copyFileTo(w io.Writer, path string) error {
@@ -105,8 +129,17 @@ func safeMkdirAll(target, dir string, created *[]string) error {
 	return nil
 }
 
+// dirMeta is the permission and modification time stored for a folder entry.
+type dirMeta struct {
+	mode os.FileMode
+	mod  time.Time
+}
+
 // Unzip extracts the zip archive in ra into targetDir. It never overwrites
-// existing files and never follows symlinks.
+// existing files and never follows symlinks. File modification times are
+// restored, and so are the permissions and times of the folders it creates
+// (applied last, deepest first, so a read-only folder can still be filled).
+// Folders that already existed are left untouched.
 func Unzip(ra io.ReaderAt, size int64, targetDir string) (err error) {
 	target, err := filepath.Abs(targetDir)
 	if err != nil {
@@ -141,6 +174,7 @@ func Unzip(ra io.ReaderAt, size int64, targetDir string) (err error) {
 		return err
 	}
 	var files, dirs []string
+	meta := make(map[string]dirMeta)
 	defer func() {
 		if err != nil {
 			for _, p := range files {
@@ -161,6 +195,7 @@ func Unzip(ra io.ReaderAt, size int64, targetDir string) (err error) {
 			if err := safeMkdirAll(target, path, &dirs); err != nil {
 				return err
 			}
+			meta[path] = dirMeta{f.Mode(), f.Modified}
 			continue
 		}
 		if err := safeMkdirAll(target, filepath.Dir(path), &dirs); err != nil {
@@ -170,6 +205,18 @@ func Unzip(ra io.ReaderAt, size int64, targetDir string) (err error) {
 			return err
 		}
 		files = append(files, path)
+	}
+
+	// Best effort: a failure here must not undo a finished extraction.
+	for i := len(dirs) - 1; i >= 0; i-- {
+		m, ok := meta[dirs[i]]
+		if !ok {
+			continue
+		}
+		os.Chmod(dirs[i], m.mode.Perm()|0700)
+		if !m.mod.IsZero() {
+			os.Chtimes(dirs[i], m.mod, m.mod)
+		}
 	}
 	return nil
 }
@@ -193,6 +240,9 @@ func extractFile(f *zip.File, path string) error {
 	if err := out.Close(); err != nil {
 		os.Remove(path)
 		return err
+	}
+	if !f.Modified.IsZero() {
+		os.Chtimes(path, f.Modified, f.Modified)
 	}
 	return nil
 }
