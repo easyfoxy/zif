@@ -108,7 +108,7 @@ Measurements taken on Linux x86-64 (Go 1.24, single thread):
 Requires **Go 1.21+**. No third-party packages needed.
 
 ```
-git clone https://github.com/kitsunesan13/zif.git
+git clone https://github.com/easyfoxy/zif.git
 cd zif
 go build -o zif ./cmd/zif      # or: make build
 ```
