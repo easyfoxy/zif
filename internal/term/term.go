@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"runtime"
+	"unicode/utf8"
 
 	"github.com/easyfoxy/zif/internal/secret"
 )
@@ -158,6 +159,10 @@ func AskPassword(confirm bool) ([]byte, error) {
 		return nil, errors.New("password must not be empty")
 	}
 	if confirm {
+		if utf8.RuneCount(pw) < 4 {
+			secret.Wipe(pw)
+			return nil, errors.New("password must be at least 4 characters")
+		}
 		pw2, err := readPassword("Confirm password: ")
 		if err != nil {
 			secret.Wipe(pw)
