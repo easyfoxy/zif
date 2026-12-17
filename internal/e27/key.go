@@ -30,11 +30,14 @@ func (k *KeyConfig) engine() *enigma {
 	return k.eng
 }
 
+// entropy is the random source for key generation; tests replace it.
+var entropy io.Reader = rand.Reader
+
 func randBelow(n int) (int, error) {
 	limit := 256 - 256%n
 	var b [1]byte
 	for {
-		if _, err := io.ReadFull(rand.Reader, b[:]); err != nil {
+		if _, err := io.ReadFull(entropy, b[:]); err != nil {
 			return 0, err
 		}
 		if int(b[0]) < limit {
@@ -127,7 +130,6 @@ func (k *KeyConfig) Text() string {
 
 	return sb.String()
 }
-
 
 func isPermutation(p []byte) bool {
 	var seen [256]bool
