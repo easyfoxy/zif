@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kitsunesan13/zif/internal/e27"
+	"github.com/easyfoxy/zif/internal/e27"
 )
 
 var testPassword = []byte("test password")

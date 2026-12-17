@@ -15,9 +15,9 @@ import (
 	"sync/atomic"
 	"syscall"
 
-	"github.com/Kitsunesan13/zif/internal/archive"
-	"github.com/Kitsunesan13/zif/internal/e27"
-	"github.com/Kitsunesan13/zif/internal/term"
+	"github.com/easyfoxy/zif/internal/archive"
+	"github.com/easyfoxy/zif/internal/e27"
+	"github.com/easyfoxy/zif/internal/term"
 )
 
 func randomStem() (string, error) {

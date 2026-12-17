@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kitsunesan13/zif/internal/e27"
+	"github.com/easyfoxy/zif/internal/e27"
 )
 
 func TestCompressFollowsRootSymlink(t *testing.T) {
