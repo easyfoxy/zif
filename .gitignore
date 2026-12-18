@@ -1,0 +1,6 @@
+zif
+zif.exe
+dist/
+*.zif
+*.zif.tmp
+*.zifkey.txt
